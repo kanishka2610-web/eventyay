@@ -22,8 +22,20 @@
 {% elif answer.question.variant == "tel" %}
     {{ answer.answer|phone_format }}
 {% elif answer.question.variant == 'choices' or answer.question.variant == 'multiple_choice' or answer.question.variant == 'select' %}
-    {% comment %}Answer.answer keeps the option text in the language used when saving; show the options themselves, then any "Other" text.{% endcomment %}
-    {% with options=answer.options.all %}{% for option in options %}{% if not forloop.first %}, {% endif %}{{ option.answer|event_localize }}{% endfor %}{% if answer.other_answer %}{% if options %}, {% endif %}{{ answer.other_answer|linebreaksbr }}{% endif %}{% endwith %}
+    {% comment %}
+      Answer.answer keeps the option text in the language used when saving, so show the
+      selected options in the current language, then any "Other" text. When the options were
+      deleted since, fall back to the text stored with the answer.
+    {% endcomment %}
+    {% with options=answer.options.all %}
+      {% if options %}
+        {% for option in options %}{% if not forloop.first %}, {% endif %}{{ option.answer|event_localize }}{% endfor %}{% if answer.other_answer %}, {{ answer.other_answer|linebreaksbr }}{% endif %}
+      {% elif answer.other_answer %}
+        {% rich_text_with_plain_suffix answer.stored_options_text answer.other_answer %}
+      {% else %}
+        {{ answer.answer|rich_text }}
+      {% endif %}
+    {% endwith %}
 {% elif answer.other_answer %}
     {% rich_text_with_plain_suffix answer.stored_options_text answer.other_answer %}
 {% elif answer %}

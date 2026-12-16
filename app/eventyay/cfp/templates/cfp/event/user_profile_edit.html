@@ -11,7 +11,7 @@
 {% block content %}
   <h2>{% translate 'Edit your speaker profile' %}</h2>
   <p>
-    {% translate 'This data will be displayed publicly if your proposal is accepted. It is also visible to reviewers.' %}
+    {% translate 'Information marked as public will be displayed publicly if your proposal is accepted. Information marked as not public is visible only to you and the event team, except that answers to questions configured as visible to reviewers may also be seen by reviewers.' %}
   </p>
   <form method="post" action="{{ profile_edit_url }}" enctype="multipart/form-data" class="speaker-profile-form">
     {% csrf_token %}

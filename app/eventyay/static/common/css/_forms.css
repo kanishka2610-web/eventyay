@@ -533,7 +533,8 @@ ul.speaker-other-submissions {
 }
 
 /* Cancel next to the large Save button on the speaker profile edit page.
-   A link, so event themes that colour every button leave it distinct. */
+   A link, so event themes that colour every button leave it distinct. Neutral
+   colours keep it readable whatever primary colour the event chose. */
 .speaker-profile-cancel {
   flex: 1 1 0;
   padding: 0.5rem 1rem;
@@ -541,21 +542,23 @@ ul.speaker-other-submissions {
   line-height: 1.5;
   text-align: center;
   text-decoration: none;
-  color: var(--color-primary);
+  color: var(--color-text, #0d0f10);
   background: white;
-  border: 1px solid var(--color-primary);
-   border-radius: 0.3rem;
+  border: 1px solid var(--color-border, #ced4da);
+  border-radius: 0.3rem;
+
   &:hover,
   &:focus {
+    color: var(--color-text, #0d0f10);
     text-decoration: none;
     background: var(--color-bg-light, #f3f6fa);
   }
 }
+
 .speaker-profile-actions .btn {
   flex: 1 1 0;
   width: auto;
 }
-
 
 /* Phone number questions: the country code sits next to the number instead
    of on a line of its own. */

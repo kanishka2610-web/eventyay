@@ -15,6 +15,7 @@ from i18nfield.strings import LazyI18nString
 from eventyay.base.models import (
     Answer,
     AnswerOption,
+    Availability,
     SpeakerSocialLink,
     TalkQuestion,
     TalkQuestionTarget,
@@ -396,3 +397,55 @@ def test_overview_does_not_query_each_answers_question(speaker_client, event, us
         if 'FROM "base_talkquestion"' in query['sql'] and '"base_talkquestion"."id" = ' in query['sql']
     ]
     assert single_question_lookups == []
+
+
+@pytest.mark.django_db
+def test_choice_answer_with_deleted_options_shows_saved_text(speaker_client, event, user, profile, overview_url):
+    question = make_choice_answer(event, user, TalkQuestionVariant.MULTIPLE, COLOURS, ['red'])
+    with scope(event=event):
+        question.options.all().delete()
+        assert not Answer.objects.get(question=question, person=user).options.exists()
+
+    html = entry_html(speaker_client.get(overview_url).content.decode(), f'question_{question.pk}')
+
+    assert 'Not provided' not in html
+    assert 'STALE SAVED TEXT' in html
+
+
+@pytest.mark.django_db
+def test_overview_lists_availabilities_in_time_order(speaker_client, event, user, profile, overview_url):
+    start = event.datetime_from.replace(hour=9, minute=0, second=0, microsecond=0)
+    with scope(event=event):
+        event.cfp.fields['availabilities'] = {'visibility': 'optional'}
+        event.cfp.save()
+        for days in (2, 0, 1):
+            Availability.objects.create(
+                event=event,
+                person=profile,
+                start=start + timedelta(days=days),
+                end=start + timedelta(days=days, hours=2),
+            )
+
+    response = speaker_client.get(overview_url)
+
+    entry = next(entry for entry in response.context['profile_overview'] if entry['name'] == 'availabilities')
+    starts = [availability.start for availability in entry['value']]
+    assert len(starts) == 3
+    assert starts == sorted(starts)
+
+
+@pytest.mark.django_db
+def test_overview_hides_save_time_choices(speaker_client, profile, overview_url):
+    content = speaker_client.get(overview_url).content.decode()
+
+    assert 'data-field="use_default_profile_photo"' not in content
+    assert 'data-field="save_as_default"' not in content
+    assert 'Save these as my default profile' not in content
+
+
+@pytest.mark.django_db
+def test_edit_page_explains_visibility_like_the_overview(speaker_client, overview_url, edit_url, profile):
+    sentence = 'Information marked as not public is visible only to you and the event team'
+
+    assert sentence in speaker_client.get(overview_url).content.decode()
+    assert sentence in speaker_client.get(edit_url).content.decode()
